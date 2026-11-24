@@ -87,7 +87,10 @@ func TestConstantsAreTheLibrarys(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := strings.TrimSpace(string(vendored)); got != "v"+rmmarks.Version {
+	// update-clib records git describe, which includes the revision for a snapshot.
+	got := strings.TrimSpace(string(vendored))
+	tag, _, _ := strings.Cut(got, "-")
+	if tag != "v"+rmmarks.Version {
 		t.Errorf("vendored tree is %q, Version %q", got, rmmarks.Version)
 	}
 }
