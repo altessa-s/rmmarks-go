@@ -180,6 +180,36 @@ func TestThresholds(t *testing.T) {
 	}
 }
 
+func TestPassagesWithExtremeLineSpans(t *testing.T) {
+	const h = 0x1p1023
+	tall := rmmarks.Line{w("upper", 0, 1, -h, 0), w("lower", 0, 1, 0, h)}
+	far := b(0, 1, h/4, h/4)
+	if got := mustPassages(t, []rmmarks.PageBox{far}, []rmmarks.Line{tall}, nil); len(got) != 0 {
+		t.Errorf("band outside the middle selected %q", texts(got))
+	}
+
+	wide := rmmarks.Line{w("left", -h, 0, 0, 1), w("right", h*.875, h, 0, 1)}
+	left := wide[0]
+	got := mustPassages(t, []rmmarks.PageBox{left.Box}, []rmmarks.Line{wide}, nil)
+	if len(got) != 1 || got[0].Text != left.Text || got[0].Place != left.Box {
+		t.Errorf("half-line selection: %+v, want %+v", got, left)
+	}
+
+	// The separate reading supplies text. Only the page reading supplies the box.
+	page := w("page", 0, 1, 0, 1)
+	alone := []rmmarks.BandReading{{Band: 0, Lines: []rmmarks.Line{wide}}}
+	got = mustPassages(t, []rmmarks.PageBox{b(-h, h*.75, 0, 1)}, each(page), alone)
+	if len(got) != 1 || got[0].Text != page.Text || got[0].Place != page.Box {
+		t.Fatalf("primary reading: %+v, want %+v", got, page)
+	}
+	if got[0].Second == nil {
+		t.Fatal("missing second reading")
+	}
+	if *got[0].Second != "left right" {
+		t.Errorf("second reading: %q, want %q", *got[0].Second, "left right")
+	}
+}
+
 func TestTheAnswerSharesNothingWithTheInput(t *testing.T) {
 	text := []byte("word")
 	lines := []rmmarks.Line{{{Text: string(text), Box: b(0, 1, 0, 1)}}}

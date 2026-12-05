@@ -25,8 +25,8 @@ func TestStatusOutsideCIntRange(t *testing.T) {
 
 func TestCombinedBoxPreservesEndpoints(t *testing.T) {
 	unit := b(0, 1, 0, 1)
-	left, right := b(-math.MaxFloat64, .5, 0, 1), b(0, math.MaxFloat64, 0, 1)
-	// Each input width fits in a float64. Only the combined width overflows.
+	// The combined width is the largest finite float64.
+	left, right := b(-math.MaxFloat64/2, .5, 0, 1), b(0, math.MaxFloat64/2, 0, 1)
 	want := b(left.X0, right.X1, 0, 1)
 	bands := []rmmarks.PageBox{unit}
 	reading := []rmmarks.RecognizedLine{{Text: "left", Box: left}, {Text: "right", Box: right}}
@@ -45,6 +45,40 @@ func TestCombinedBoxPreservesEndpoints(t *testing.T) {
 	blocks, err := rmmarks.Blocks([]rmmarks.MarkedPassage{{Place: left}, {Place: right}})
 	if err != nil || len(blocks) != 1 || blocks[0] != want {
 		t.Errorf("Blocks returned %v, %v", blocks, err)
+	}
+}
+
+func TestCombinedBoxWithNonFiniteExtent(t *testing.T) {
+	left, right := b(-math.MaxFloat64, .5, 0, 1), b(0, math.MaxFloat64, 0, 1)
+	bands := []rmmarks.PageBox{b(0, 1, 0, 1)}
+	reading := []rmmarks.RecognizedLine{{Text: "left", Box: left}, {Text: "right", Box: right}}
+	pieces := rmmarks.Line{rmmarks.PlaceLine(reading[0]), rmmarks.PlaceLine(reading[1])}
+
+	for _, lines := range [][]rmmarks.Line{{pieces}, each(pieces...)} {
+		got, err := rmmarks.Passages(bands, lines, nil)
+		if got != nil || !errors.Is(err, rmmarks.ErrInvalidArgument) {
+			t.Errorf("Passages with %d lines returned %v, %v, want nil, ErrInvalidArgument", len(lines), got, err)
+		}
+	}
+
+	got, err := rmmarks.PassagesFromReading(bands, reading)
+	if got != nil || !errors.Is(err, rmmarks.ErrInvalidArgument) {
+		t.Errorf("PassagesFromReading returned %v, %v, want nil, ErrInvalidArgument", got, err)
+	}
+
+	blocks, err := rmmarks.Blocks([]rmmarks.MarkedPassage{{Place: left}, {Place: right}})
+	if blocks != nil || !errors.Is(err, rmmarks.ErrInvalidArgument) {
+		t.Errorf("Blocks returned %v, %v, want nil, ErrInvalidArgument", blocks, err)
+	}
+}
+
+func TestWholeLineWithNonFiniteExtent(t *testing.T) {
+	const h = 0x1p1023
+	line := rmmarks.Line{w("left", -h, 1, 0, 1), w("right", h*.875, h, 0, 1)}
+	// Covering 7/8 of the line selects both words, including the one outside the band.
+	got, err := rmmarks.Passages([]rmmarks.PageBox{b(-h, h*.75, 0, 1)}, []rmmarks.Line{line}, nil)
+	if got != nil || !errors.Is(err, rmmarks.ErrInvalidArgument) {
+		t.Errorf("Passages returned %v, %v, want nil, ErrInvalidArgument", got, err)
 	}
 }
 

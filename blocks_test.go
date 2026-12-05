@@ -69,6 +69,13 @@ func TestTheGapDoesNotGrowWithTheBlock(t *testing.T) {
 	}
 }
 
+func TestTallPassageBridgesEarlierGap(t *testing.T) {
+	got := mustBlocks(t, b(0, 1, 0, 1), b(0, 1, 3, 4), b(0, 1, 5, 13))
+	if len(got) != 1 || got[0] != b(0, 1, 0, 13) {
+		t.Errorf("blocks %v, want one block spanning y=0 to 13", got)
+	}
+}
+
 func TestNoPassagesNoBlocks(t *testing.T) {
 	if got := mustBlocks(t); len(got) != 0 {
 		t.Errorf("blocks %v", got)
