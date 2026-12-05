@@ -130,7 +130,7 @@ Every failure is an `*Error` whose `Status` mirrors the C library's, matched wit
 
 | Error | When |
 |---|---|
-| `ErrInvalidArgument` | A box that is not finite or whose extents are not, duplicate band keys among separate readings, a negative band key or number, or a coordinate transform that overflows. |
+| `ErrInvalidArgument` | A box that is not finite or whose extents are not, duplicate band keys among separate readings, a negative band key or number, a coordinate transform that overflows, or a passage or block whose combined box fails the same checks. |
 | `ErrOutOfMemory` | An allocation failed, or a count or a length is larger than a Go `int` holds. |
 | `ErrInvalidUTF8` | An input text is not well-formed UTF-8. It is refused by the C library, never repaired on the way. |
 
