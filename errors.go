@@ -32,7 +32,13 @@ const (
 // String answers the status as a bare English phrase, and a phrase of its own
 // for a number the C library does not name.
 func (s Status) String() string {
-	return C.GoString(C.rmm_status_string(C.rmm_status(s)))
+	// Narrowing a Go int must not turn an unknown status into a known one.
+	cs := C.rmm_status(s)
+	if Status(cs) != s {
+		return "unknown status"
+	}
+
+	return C.GoString(C.rmm_status_string(cs))
 }
 
 // Error is what every call of this package fails with.

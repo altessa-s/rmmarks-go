@@ -36,8 +36,10 @@ import (
 // [MarkedPassage.Second], and one that alone found words becomes the passage.
 // The answer of [Brought] can be passed as alone as it is.
 //
-// A box that is not finite is refused with [ErrInvalidArgument]; text that is
-// not well-formed UTF-8, with [ErrInvalidUTF8].
+// Every input box and each resulting [MarkedPassage.Place] must have finite
+// coordinates, width, height, and sum of Y endpoints. Passages returns
+// [ErrInvalidArgument] if any of these is non-finite, and [ErrInvalidUTF8]
+// for malformed UTF-8.
 func Passages(bands []PageBox, lines []Line, alone []BandReading) ([]MarkedPassage, error) {
 	for i, r := range alone {
 		if r.Band < 0 {
@@ -70,7 +72,9 @@ func Passages(bands []PageBox, lines []Line, alone []BandReading) ([]MarkedPassa
 }
 
 // PassagesFromReading is [Passages] for a reading that knows lines and not
-// their words: each line is one piece, placed by [PlaceLine].
+// their words: each line is one piece, placed by [PlaceLine]. It returns
+// [ErrInvalidArgument] if an input box or the union of the selected lines
+// fails the same finiteness checks as in [Passages].
 func PassagesFromReading(bands []PageBox, lines []RecognizedLine) ([]MarkedPassage, error) {
 	var m cMemory
 	defer m.free()
@@ -127,8 +131,9 @@ func takePassages(r *C.rmm_passages) ([]MarkedPassage, error) {
 // Joining repeats until nothing more joins; the gap does not grow with the
 // block. The blocks are ordered by (Y0, X0).
 //
-// Only each passage's Place is read. A place that is not finite is refused
-// with [ErrInvalidArgument].
+// Only each passage's Place is read. Blocks returns [ErrInvalidArgument] if
+// a passage's Place or a merged block has a non-finite coordinate, width,
+// height, or sum of Y endpoints.
 func Blocks(passages []MarkedPassage) ([]PageBox, error) {
 	var m cMemory
 	defer m.free()
@@ -182,11 +187,13 @@ func Brought(lines []Line, strips []MarkStrip, numbered []int) ([]BandReading, e
 	var m cMemory
 	defer m.free()
 	cLines := m.lines(lines)
-	cStrips := cArray[C.rmm_mark_strip](&m, len(strips))
+
+	paired := min(len(strips), len(numbered))
+	cStrips := cArray[C.rmm_mark_strip](&m, paired)
 	for i := range cStrips {
 		cStrips[i] = C.rmm_mark_strip{on_page: strips[i].OnPage.toC(), in_sheet: strips[i].InSheet.toC()}
 	}
-	cNumbered := cArray[C.size_t](&m, len(numbered))
+	cNumbered := cArray[C.size_t](&m, paired)
 	for i := range cNumbered {
 		cNumbered[i] = C.size_t(numbered[i])
 	}
@@ -195,8 +202,8 @@ func Brought(lines []Line, strips []MarkStrip, numbered []int) ([]BandReading, e
 	}
 	var out *C.rmm_readings
 	var cerr C.rmm_error
-	status := C.rmm_text_brought(cLines, C.size_t(len(lines)), first(cStrips), C.size_t(len(strips)),
-		first(cNumbered), C.size_t(len(numbered)), &out, &cerr)
+	status := C.rmm_text_brought(cLines, C.size_t(len(lines)), first(cStrips), C.size_t(paired),
+		first(cNumbered), C.size_t(paired), &out, &cerr)
 	if err := errorOf(status, &cerr); err != nil {
 		return nil, err
 	}

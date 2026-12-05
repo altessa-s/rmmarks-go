@@ -29,6 +29,18 @@ func TestBoxesGoIntoAFrameAndBack(t *testing.T) {
 	}
 }
 
+func TestFrameWithLargeOffset(t *testing.T) {
+	const h = 0x1p1023
+	frame, page, cut := b(-h, 0, 0, 1), b(h, h, 0, 1), b(2, 2, 0, 1)
+
+	if got := page.Inside(frame); got != cut {
+		t.Errorf("inside: %v, want %v", got, cut)
+	}
+	if got := cut.Within(frame); got != page {
+		t.Errorf("within: %v, want %v", got, page)
+	}
+}
+
 func TestAFlatFrameLeavesTheBoxAlone(t *testing.T) {
 	page, flat := b(.3, .5, .3, .4), b(.5, .5, .5, .5)
 	if got := page.Inside(flat); !boxEqual(got, page) {
@@ -87,7 +99,10 @@ func TestConstantsAreTheLibrarys(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := strings.TrimSpace(string(vendored)); got != "v"+rmmarks.Version {
+	// update-clib records git describe, which includes the revision for a snapshot.
+	got := strings.TrimSpace(string(vendored))
+	tag, _, _ := strings.Cut(got, "-")
+	if tag != "v"+rmmarks.Version {
 		t.Errorf("vendored tree is %q, Version %q", got, rmmarks.Version)
 	}
 }

@@ -46,6 +46,8 @@ func TestCanonicallyEquivalentReadingsAgree(t *testing.T) {
 		{"café", "cafe", false},
 		{"\uFF21", "A", false}, // canonical, not compatibility, equivalence
 		{"Word", "word", false},
+		{"K", "\u212A", true},
+		{"\u1F82", "\u03B1\u0313\u0300\u0345", true},
 	} {
 		alone := []rmmarks.BandReading{{Band: 0, Lines: []rmmarks.Line{{{Text: c.cut, Box: unit}}}}}
 		got := mustPassages(t, []rmmarks.PageBox{unit}, []rmmarks.Line{{{Text: c.page, Box: unit}}}, alone)

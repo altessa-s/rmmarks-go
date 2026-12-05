@@ -5,7 +5,10 @@
 package rmmarks_test
 
 import (
+	"errors"
 	"math"
+	"slices"
+	"strings"
 	"testing"
 
 	"github.com/altessa-s/rmmarks-go"
@@ -36,6 +39,17 @@ func TestTheWholeLinesMiddleChoosesTheStrip(t *testing.T) {
 	p := got[0].Lines[0][0]
 	if p.Text != "вторая" || math.Abs(p.Box.Y0-.4375) > 1e-12 || math.Abs(p.Box.X1-.9) > 1e-12 {
 		t.Errorf("piece %+v", p)
+	}
+}
+
+func TestBroughtWithLargeFrameOffset(t *testing.T) {
+	const h = 0x1p1023
+	lines := each(w("offset", h, h, 0, 1))
+	strips := []rmmarks.MarkStrip{{OnPage: b(0, 1, 0, 1), InSheet: b(-h, 0, 0, 1)}}
+	got := mustBring(t, lines, strips, []int{0})
+	want := rmmarks.Line{w("offset", 2, 2, 0, 1)}
+	if len(got) != 1 || got[0].Band != 0 || len(got[0].Lines) != 1 || !slices.Equal(got[0].Lines[0], want) {
+		t.Errorf("readings %+v, want band 0 with line %v", got, want)
 	}
 }
 
@@ -83,5 +97,27 @@ func TestBroughtReadingsAreReadingsOfBands(t *testing.T) {
 func TestNothingToBring(t *testing.T) {
 	if got := mustBring(t, nil, nil, nil); len(got) != 0 {
 		t.Errorf("readings %+v", got)
+	}
+}
+
+func TestBroughtValidatesUnpairedBandNumbers(t *testing.T) {
+	_, err := rmmarks.Brought(nil, twoStrips()[:1], []int{0, -1})
+	if !errors.Is(err, rmmarks.ErrInvalidArgument) {
+		t.Errorf("unpaired negative band number returned %v", err)
+	}
+}
+
+func TestBroughtPreservesMixedTextLengths(t *testing.T) {
+	unit := b(0, 1, 0, 1)
+	line := rmmarks.Line{
+		{Text: "first", Box: unit},
+		{Text: "", Box: unit},
+		{Text: strings.Repeat("界", 2048), Box: unit},
+		{Text: "last\x00word", Box: unit},
+	}
+	strips := []rmmarks.MarkStrip{{OnPage: unit, InSheet: unit}}
+	got := mustBring(t, []rmmarks.Line{line}, strips, []int{0})
+	if len(got) != 1 || len(got[0].Lines) != 1 || !slices.Equal(got[0].Lines[0], line) {
+		t.Fatal("mixed-length pieces changed when brought through an identity transform")
 	}
 }
