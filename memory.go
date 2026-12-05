@@ -21,6 +21,8 @@ import (
 // lives in C memory and is freed as one when the call returns.
 type cMemory struct {
 	blocks []unsafe.Pointer
+	text   []byte // unused part of the current C text buffer
+
 	// err is the first allocation that failed; once set, nothing more is
 	// allocated and the call must not reach C.
 	err error
@@ -46,6 +48,7 @@ func (m *cMemory) free() {
 		C.free(p)
 	}
 	m.blocks = nil
+	m.text = nil
 }
 
 // cArray answers n zeroed C records, or nil when n is zero or allocation
@@ -68,15 +71,39 @@ func first[T any](s []T) *T {
 	return &s[0]
 }
 
+// textBytes reserves counted bytes for a string. Short words share a buffer
+// to amortize cgo calls, and large strings leave its unused space available.
+func (m *cMemory) textBytes(n int) []byte {
+	const chunk = 4096
+	if n >= chunk {
+		return cArray[byte](m, n)
+	}
+
+	if n > len(m.text) {
+		m.text = cArray[byte](m, chunk)
+		if m.text == nil {
+			return nil
+		}
+	}
+
+	buf := m.text[:n]
+	m.text = m.text[n:]
+	return buf
+}
+
 // str copies s into C memory as counted bytes, embedded NULs included. The
 // bytes cross as they are: ill-formed UTF-8 is C's to refuse.
 func (m *cMemory) str(s string) C.rmm_str {
-	p := m.alloc(len(s), 1)
-	if p == nil {
+	if len(s) == 0 || m.err != nil {
 		return C.rmm_str{}
 	}
-	copy(unsafe.Slice((*byte)(p), len(s)), s)
-	return C.rmm_str{bytes: (*C.char)(p), length: C.size_t(len(s))}
+
+	buf := m.textBytes(len(s))
+	if buf == nil {
+		return C.rmm_str{}
+	}
+	copy(buf, s)
+	return C.rmm_str{bytes: (*C.char)(unsafe.Pointer(&buf[0])), length: C.size_t(len(s))}
 }
 
 func (m *cMemory) boxes(boxes []PageBox) *C.rmm_page_box {

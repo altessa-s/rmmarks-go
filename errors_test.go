@@ -7,10 +7,46 @@ package rmmarks_test
 import (
 	"errors"
 	"math"
+	"strconv"
 	"testing"
 
 	"github.com/altessa-s/rmmarks-go"
 )
+
+func TestStatusOutsideCIntRange(t *testing.T) {
+	if strconv.IntSize == 64 {
+		for _, value := range []int64{1 << 32, 1<<32 + 3, -1 << 32} {
+			if got := rmmarks.Status(value).String(); got != "unknown status" {
+				t.Errorf("status %d is called %q", value, got)
+			}
+		}
+	}
+}
+
+func TestCombinedBoxPreservesEndpoints(t *testing.T) {
+	unit := b(0, 1, 0, 1)
+	left, right := b(-math.MaxFloat64, .5, 0, 1), b(0, math.MaxFloat64, 0, 1)
+	// Each input width fits in a float64. Only the combined width overflows.
+	want := b(left.X0, right.X1, 0, 1)
+	bands := []rmmarks.PageBox{unit}
+	reading := []rmmarks.RecognizedLine{{Text: "left", Box: left}, {Text: "right", Box: right}}
+	lines := []rmmarks.Line{{rmmarks.PlaceLine(reading[0]), rmmarks.PlaceLine(reading[1])}}
+
+	got, err := rmmarks.Passages(bands, lines, nil)
+	if err != nil || len(got) != 1 || got[0].Place != want {
+		t.Errorf("Passages returned %v, %v", got, err)
+	}
+
+	got, err = rmmarks.PassagesFromReading(bands, reading)
+	if err != nil || len(got) != 1 || got[0].Place != want {
+		t.Errorf("PassagesFromReading returned %v, %v", got, err)
+	}
+
+	blocks, err := rmmarks.Blocks([]rmmarks.MarkedPassage{{Place: left}, {Place: right}})
+	if err != nil || len(blocks) != 1 || blocks[0] != want {
+		t.Errorf("Blocks returned %v, %v", blocks, err)
+	}
+}
 
 func TestInvalidInputIsRefused(t *testing.T) {
 	unit := b(0, 1, 0, 1)

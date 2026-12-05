@@ -201,3 +201,20 @@ func TestEmptyInputsAnswerNothing(t *testing.T) {
 		t.Errorf("from reading %v, %v", got, err)
 	}
 }
+
+func BenchmarkPassagesPage(b *testing.B) {
+	lines := make([]rmmarks.Line, 40)
+	for i := range lines {
+		lines[i] = make(rmmarks.Line, 12)
+		for j := range lines[i] {
+			lines[i][j] = w("printed", float64(j)/12, float64(j+1)/12, float64(i)/40, float64(i+1)/40)
+		}
+	}
+	bands := []rmmarks.PageBox{{X1: 1, Y1: .025}}
+
+	for b.Loop() {
+		if _, err := rmmarks.Passages(bands, lines, nil); err != nil {
+			b.Fatal(err)
+		}
+	}
+}

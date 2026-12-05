@@ -182,11 +182,13 @@ func Brought(lines []Line, strips []MarkStrip, numbered []int) ([]BandReading, e
 	var m cMemory
 	defer m.free()
 	cLines := m.lines(lines)
-	cStrips := cArray[C.rmm_mark_strip](&m, len(strips))
+
+	paired := min(len(strips), len(numbered))
+	cStrips := cArray[C.rmm_mark_strip](&m, paired)
 	for i := range cStrips {
 		cStrips[i] = C.rmm_mark_strip{on_page: strips[i].OnPage.toC(), in_sheet: strips[i].InSheet.toC()}
 	}
-	cNumbered := cArray[C.size_t](&m, len(numbered))
+	cNumbered := cArray[C.size_t](&m, paired)
 	for i := range cNumbered {
 		cNumbered[i] = C.size_t(numbered[i])
 	}
@@ -195,8 +197,8 @@ func Brought(lines []Line, strips []MarkStrip, numbered []int) ([]BandReading, e
 	}
 	var out *C.rmm_readings
 	var cerr C.rmm_error
-	status := C.rmm_text_brought(cLines, C.size_t(len(lines)), first(cStrips), C.size_t(len(strips)),
-		first(cNumbered), C.size_t(len(numbered)), &out, &cerr)
+	status := C.rmm_text_brought(cLines, C.size_t(len(lines)), first(cStrips), C.size_t(paired),
+		first(cNumbered), C.size_t(paired), &out, &cerr)
 	if err := errorOf(status, &cerr); err != nil {
 		return nil, err
 	}
