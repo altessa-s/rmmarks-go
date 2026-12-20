@@ -26,25 +26,32 @@ func TestCallsRunConcurrently(t *testing.T) {
 		if err != nil {
 			return nil, nil, nil, err
 		}
+
 		passages, err := rmmarks.Passages(bands, lines, readings)
 		if err != nil {
 			return nil, nil, nil, err
 		}
+
 		blocks, err := rmmarks.Blocks(passages)
+
 		return passages, blocks, readings, err
 	}
+
 	wantPassages, wantBlocks, wantReadings, err := run()
 	if err != nil {
 		t.Fatal(err)
 	}
 
 	const goroutines, rounds = 16, 50
+
 	var wg sync.WaitGroup
+
 	errs := make(chan string, goroutines)
 	for range goroutines {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
+
 			for range rounds {
 				passages, blocks, readings, err := run()
 				switch {
@@ -60,8 +67,10 @@ func TestCallsRunConcurrently(t *testing.T) {
 			}
 		}()
 	}
+
 	wg.Wait()
 	close(errs)
+
 	for e := range errs {
 		t.Error(e)
 	}

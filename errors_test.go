@@ -13,6 +13,8 @@ import (
 	"github.com/altessa-s/rmmarks-go"
 )
 
+// TestStatusOutsideCIntRange pins that a status too wide for a C int is named as unknown on 64-bit
+// hosts.
 func TestStatusOutsideCIntRange(t *testing.T) {
 	if strconv.IntSize == 64 {
 		for _, value := range []int64{1 << 32, 1<<32 + 3, -1 << 32} {
@@ -23,6 +25,8 @@ func TestStatusOutsideCIntRange(t *testing.T) {
 	}
 }
 
+// TestCombinedBoxPreservesEndpoints pins that merging two boxes whose width is the largest finite
+// float64 keeps the exact endpoints.
 func TestCombinedBoxPreservesEndpoints(t *testing.T) {
 	unit := b(0, 1, 0, 1)
 	// The combined width is the largest finite float64.
@@ -48,6 +52,8 @@ func TestCombinedBoxPreservesEndpoints(t *testing.T) {
 	}
 }
 
+// TestCombinedBoxWithNonFiniteExtent pins that merging boxes whose combined width overflows is
+// refused with ErrInvalidArgument.
 func TestCombinedBoxWithNonFiniteExtent(t *testing.T) {
 	left, right := b(-math.MaxFloat64, .5, 0, 1), b(0, math.MaxFloat64, 0, 1)
 	bands := []rmmarks.PageBox{b(0, 1, 0, 1)}
@@ -72,8 +78,11 @@ func TestCombinedBoxWithNonFiniteExtent(t *testing.T) {
 	}
 }
 
+// TestWholeLineWithNonFiniteExtent pins that a whole-line selection whose extent overflows is
+// refused with ErrInvalidArgument.
 func TestWholeLineWithNonFiniteExtent(t *testing.T) {
 	const h = 0x1p1023
+
 	line := rmmarks.Line{w("left", -h, 1, 0, 1), w("right", h*.875, h, 0, 1)}
 	// Covering 7/8 of the line selects both words, including the one outside the band.
 	got, err := rmmarks.Passages([]rmmarks.PageBox{b(-h, h*.75, 0, 1)}, []rmmarks.Line{line}, nil)
@@ -82,11 +91,14 @@ func TestWholeLineWithNonFiniteExtent(t *testing.T) {
 	}
 }
 
+// TestInvalidInputIsRefused pins that NaN and infinite boxes and other invalid arguments are
+// refused by each entry point with the matching error.
 func TestInvalidInputIsRefused(t *testing.T) {
 	unit := b(0, 1, 0, 1)
 	word := rmmarks.Line{{Text: "word", Box: unit}}
 	nan := rmmarks.Line{{Text: "word", Box: rmmarks.PageBox{X0: 0, Y0: math.NaN(), X1: 1, Y1: 1}}}
 	infinite := rmmarks.PageBox{X0: 0, Y0: 0, X1: math.Inf(1), Y1: 1}
+
 	cases := []struct {
 		name string
 		call func() error
@@ -99,6 +111,7 @@ func TestInvalidInputIsRefused(t *testing.T) {
 		{"ill-formed separate reading", func() error {
 			alone := []rmmarks.BandReading{{Band: 0, Lines: []rmmarks.Line{{{Text: "a\xc0", Box: unit}}}}}
 			_, err := rmmarks.Passages([]rmmarks.PageBox{unit}, nil, alone)
+
 			return err
 		}, rmmarks.ErrInvalidUTF8},
 		{"ill-formed recognized line", func() error {
@@ -120,6 +133,7 @@ func TestInvalidInputIsRefused(t *testing.T) {
 		{"duplicate reading keys", func() error {
 			alone := []rmmarks.BandReading{{Band: 0, Lines: []rmmarks.Line{word}}, {Band: 0, Lines: []rmmarks.Line{word}}}
 			_, err := rmmarks.Passages([]rmmarks.PageBox{unit}, []rmmarks.Line{word}, alone)
+
 			return err
 		}, rmmarks.ErrInvalidArgument},
 		{"negative reading key", func() error {
@@ -145,6 +159,7 @@ func TestInvalidInputIsRefused(t *testing.T) {
 		{"transform past a double", func() error {
 			wide := []rmmarks.Line{{w("wide", 0, 1e300, .1, .2)}}
 			_, err := rmmarks.Brought(wide, []rmmarks.MarkStrip{{OnPage: unit, InSheet: b(0, 1e-10, 0, 1)}}, []int{0})
+
 			return err
 		}, rmmarks.ErrInvalidArgument},
 	}
@@ -154,6 +169,7 @@ func TestInvalidInputIsRefused(t *testing.T) {
 			if !errors.Is(err, c.want) {
 				t.Fatalf("%v, want %v", err, c.want)
 			}
+
 			var rmErr *rmmarks.Error
 			if !errors.As(err, &rmErr) || rmErr.Message == "" {
 				t.Errorf("%#v carries no message", err)
@@ -162,6 +178,8 @@ func TestInvalidInputIsRefused(t *testing.T) {
 	}
 }
 
+// TestAStripPastItsPairIsNotChecked pins that a strip with no band number is not validated, so it
+// may hold anything.
 func TestAStripPastItsPairIsNotChecked(t *testing.T) {
 	// Only paired strips are read, so an unpaired one may hold anything.
 	strips := []rmmarks.MarkStrip{

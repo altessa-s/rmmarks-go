@@ -43,6 +43,7 @@ func (m *cMemory) alloc(n int, size uintptr) unsafe.Pointer {
 	return p
 }
 
+// free releases every C block the cMemory allocated and clears its text buffer.
 func (m *cMemory) free() {
 	for _, p := range m.blocks {
 		C.free(p)
@@ -106,6 +107,7 @@ func (m *cMemory) str(s string) C.rmm_str {
 	return C.rmm_str{bytes: (*C.char)(unsafe.Pointer(&buf[0])), length: C.size_t(len(s))}
 }
 
+// boxes copies boxes into C memory and returns the first element.
 func (m *cMemory) boxes(boxes []PageBox) *C.rmm_page_box {
 	out := cArray[C.rmm_page_box](m, len(boxes))
 	for i := range out {
@@ -114,6 +116,7 @@ func (m *cMemory) boxes(boxes []PageBox) *C.rmm_page_box {
 	return first(out)
 }
 
+// lines copies lines and their pieces into C memory and returns the first line.
 func (m *cMemory) lines(lines []Line) *C.rmm_line {
 	out := cArray[C.rmm_line](m, len(lines))
 	for i := range out {
@@ -141,6 +144,8 @@ type converter struct {
 	err error
 }
 
+// length converts a C count to an int. A count too large for an int is kept as the converter's
+// error and the result is 0.
 func (c *converter) length(n C.size_t, what string) int {
 	if c.err != nil {
 		return 0
@@ -171,6 +176,7 @@ func (c *converter) optional(s C.rmm_str, what string) *string {
 	return &v
 }
 
+// lines copies lines and their pieces into C memory and returns the first line.
 func (c *converter) lines(lines *C.rmm_line, count C.size_t) []Line {
 	n := c.length(count, "line count")
 	if n == 0 || lines == nil {
