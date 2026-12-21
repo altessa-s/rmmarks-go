@@ -163,6 +163,7 @@ C library's own spelling by a test.
 | `clib_digest.h` | Generated: the vendored tag and a digest of `internal/clib`, which a test holds the vendored tree to |
 | `internal/clib/` | The vendored rmmarks-lib: `src/`, `include/rmmarks/`, its `LICENSE`, the Unicode data licence and the tag it was taken at in `VERSION` |
 | `scripts/update-clib.sh` | Re-vendors rmmarks-lib from a checkout, swapping the tree in whole and rewriting the digest: `scripts/update-clib.sh ../rmmarks-lib` |
+| `.github/workflows/revendor.yml` | Runs daily: when rmmarks-lib has a release tag newer than `VERSION`, vendors it, runs the tests and pushes the result to develop |
 | `testdata/fuzz-seeds/` | Seeds for `FuzzPassages` |
 
 ```sh
