@@ -135,6 +135,7 @@ func goLength(n C.size_t, what string) (int, error) {
 	if uint64(n) > math.MaxInt {
 		return 0, errTooLarge(what)
 	}
+
 	return int(n), nil
 }
 
@@ -150,10 +151,12 @@ func (c *converter) length(n C.size_t, what string) int {
 	if c.err != nil {
 		return 0
 	}
+
 	v, err := goLength(n, what)
 	if err != nil {
 		c.err = err
 	}
+
 	return v
 }
 
