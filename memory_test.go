@@ -11,6 +11,8 @@ import (
 	"testing"
 )
 
+// TestLargeStringsPreserveTextBuffer pins that strings larger than the text buffer chunk are
+// stored without disturbing the earlier ones.
 func TestLargeStringsPreserveTextBuffer(t *testing.T) {
 	var m cMemory
 	defer m.free()
@@ -20,6 +22,7 @@ func TestLargeStringsPreserveTextBuffer(t *testing.T) {
 	m.str("middle")
 	m.str(strings.Repeat("b", 6144))
 	m.str("last")
+
 	if m.err != nil {
 		t.Fatal(m.err)
 	}
@@ -30,6 +33,8 @@ func TestLargeStringsPreserveTextBuffer(t *testing.T) {
 	}
 }
 
+// TestConverterKeepsOversizedCountError pins that after one count too large the converter keeps
+// its error and returns 0 for later counts.
 func TestConverterKeepsOversizedCountError(t *testing.T) {
 	var c converter
 	if n := c.length(math.MaxInt+1, "block count"); n != 0 || !errors.Is(c.err, ErrOutOfMemory) {

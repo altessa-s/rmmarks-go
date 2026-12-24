@@ -13,8 +13,8 @@ library in Finder.
 ## Requirements
 
 - Go 1.24 or newer, with cgo enabled (`CGO_ENABLED=1`, the default wherever a C compiler is found).
-- A **C23 compiler**: clang 19 or newer, or GCC 13 or newer. Not every compiler that takes a C23 flag is one: the library spells its thresholds with
-  `constexpr`, which clang 18 does not read. Apple's clang in a current Xcode qualifies. MSVC does not, so on Windows that means clang.
+- A C23 compiler: clang 19 or newer, or GCC 13 or newer. The library spells its thresholds with `constexpr`, which clang 18 does not read.
+  Apple's clang in a current Xcode qualifies. MSVC does not, so on Windows use clang.
 
 The C is compiled with `-std=c2x`, the one spelling GCC 13, GCC 14 and clang 19 all take, and linked with `-lm` on Linux. Point `CC` at the
 compiler when the default one is too old:
@@ -130,7 +130,7 @@ Every failure is an `*Error` whose `Status` mirrors the C library's, matched wit
 
 | Error | When |
 |---|---|
-| `ErrInvalidArgument` | A box that is not finite or whose extents are not, duplicate band keys among separate readings, a negative band key or number, or a coordinate transform that overflows. |
+| `ErrInvalidArgument` | A box that is not finite or whose extents are not, duplicate band keys among separate readings, a negative band key or number, a coordinate transform that overflows, or a passage or block whose combined box fails the same checks. |
 | `ErrOutOfMemory` | An allocation failed, or a count or a length is larger than a Go `int` holds. |
 | `ErrInvalidUTF8` | An input text is not well-formed UTF-8. It is refused by the C library, never repaired on the way. |
 
@@ -150,7 +150,7 @@ holds Go pointers. Each call builds them in C memory and frees them as one; the 
 **No state between calls.** The C library holds no mutable global state and emits no logs, so there is no logger here. Any number of calls may
 run at once, from any goroutine; inputs are only read.
 
-**The whole contract.** All twelve functions rmmarks-lib exports are called: the three operations and the reading variant, the three result
+**Coverage.** All twelve functions rmmarks-lib exports are called: the three operations and the reading variant, the three result
 releases, the two box transforms, the empty-page test, line placement and the status names. The thresholds and the version are held against the
 C library's own spelling by a test.
 
@@ -163,17 +163,13 @@ C library's own spelling by a test.
 | `clib_digest.h` | Generated: the vendored tag and a digest of `internal/clib`, which a test holds the vendored tree to |
 | `internal/clib/` | The vendored rmmarks-lib: `src/`, `include/rmmarks/`, its `LICENSE`, the Unicode data licence and the tag it was taken at in `VERSION` |
 | `scripts/update-clib.sh` | Re-vendors rmmarks-lib from a checkout, swapping the tree in whole and rewriting the digest: `scripts/update-clib.sh ../rmmarks-lib` |
+| `.github/workflows/revendor.yml` | Runs daily: when rmmarks-lib has a release tag newer than `VERSION`, vendors it, runs the tests and pushes the result to develop |
 | `testdata/fuzz-seeds/` | Seeds for `FuzzPassages` |
 
 ```sh
 go test -race ./...
 go test -run='^$' -fuzz=FuzzPassages -fuzztime=30s .
 ```
-
-## Bindings
-
-- **[rmmarks-lib](https://github.com/altessa-s/rmmarks-lib)** — the C23 library these bindings compile.
-- **[rmmarks-swift](https://github.com/altessa-s/rmmarks-swift)** — the same rules as a Swift package.
 
 ## See also
 

@@ -20,7 +20,8 @@ const (
 	StatusOK Status = iota
 	// StatusInvalidArgument: a box that is not finite or whose extents are
 	// not, duplicate band keys among the separate readings, a negative band
-	// key, or a coordinate transform that overflows.
+	// key, a coordinate transform that overflows, or a passage or block whose
+	// combined box fails the same checks.
 	StatusInvalidArgument
 	// StatusOutOfMemory: an allocation failed, or a count or a length is
 	// larger than a Go int can hold.

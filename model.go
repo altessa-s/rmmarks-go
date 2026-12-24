@@ -15,10 +15,12 @@ type PageBox struct {
 	X0, Y0, X1, Y1 float64
 }
 
+// toC converts the box to its C layout.
 func (b PageBox) toC() C.rmm_page_box {
 	return C.rmm_page_box{x0: C.double(b.X0), y0: C.double(b.Y0), x1: C.double(b.X1), y1: C.double(b.Y1)}
 }
 
+// boxFromC converts a C page box to a PageBox.
 func boxFromC(b C.rmm_page_box) PageBox {
 	return PageBox{X0: float64(b.x0), Y0: float64(b.y0), X1: float64(b.x1), Y1: float64(b.y1)}
 }

@@ -21,6 +21,7 @@ func w(text string, x0, x1, y0, y1 float64) rmmarks.PlacedText {
 	return rmmarks.PlacedText{Text: text, Box: b(x0, x1, y0, y1)}
 }
 
+// boxEqual reports whether two boxes agree on every edge to within 1e-12.
 func boxEqual(p, q rmmarks.PageBox) bool {
 	return math.Abs(p.X0-q.X0) < 1e-12 && math.Abs(p.Y0-q.Y0) < 1e-12 &&
 		math.Abs(p.X1-q.X1) < 1e-12 && math.Abs(p.Y1-q.Y1) < 1e-12
@@ -32,22 +33,28 @@ func each(pieces ...rmmarks.PlacedText) []rmmarks.Line {
 	for i, p := range pieces {
 		lines[i] = rmmarks.Line{p}
 	}
+
 	return lines
 }
 
+// mustPassages calls Passages and fails the test on an error.
 func mustPassages(t testing.TB, bands []rmmarks.PageBox, lines []rmmarks.Line, alone []rmmarks.BandReading) []rmmarks.MarkedPassage {
 	t.Helper()
+
 	passages, err := rmmarks.Passages(bands, lines, alone)
 	if err != nil {
 		t.Fatalf("passages: %v", err)
 	}
+
 	return passages
 }
 
+// texts returns the text of each passage.
 func texts(passages []rmmarks.MarkedPassage) []string {
 	out := make([]string, len(passages))
 	for i, p := range passages {
 		out[i] = p.Text
 	}
+
 	return out
 }
